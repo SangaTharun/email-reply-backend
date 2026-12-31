@@ -1,708 +1,477 @@
-# ✉️ Gmail AI Reply Assistant
+# Gmail AI Reply Assistant
 
-### Spring Boot + Google Gemini AI + Chrome Extension + Docker + Render
+[English setup](#setup-en) · [हिंदी में शुरू करें](#setup-hi) · [Source files / सोर्स फ़ाइलें](#source-files)
 
-**A practical, beginner-friendly, end-to-end project guide — in English and हिंदी.**
+Once you’ve set up the extension, open an email in Gmail, click **Reply → AI Reply**, and review the suggested reply in the draft box. You decide what to edit and when to send it.
 
-> **Project:** [email-reply-backend](https://github.com/SangaTharun/email-reply-backend)  
-> **Status:** Personal learning / demonstration project  
-> **Important:** Never upload API keys, backend access tokens, private emails, or `.env` files to GitHub.
+एक्सटेंशन सेट करने के बाद Gmail में कोई ईमेल खोलें और **Reply → AI Reply** पर क्लिक करें। जवाब का ड्राफ़्ट वहीं दिखाई देगा। उसे पढ़ें, ज़रूरत हो तो बदलें और फिर खुद भेजें।
 
----
+> **Privacy / गोपनीयता**  
+> Clicking **AI Reply** sends email text to your Spring Boot backend and then to Google Gemini, even when the backend runs on your computer. Start with a made-up email.  
+> **AI Reply** पर क्लिक करने से ईमेल का टेक्स्ट आपके बैकएंड के ज़रिए Google Gemini तक जाता है। अपने कंप्यूटर पर बैकएंड चलाने पर भी ऐसा होता है। पहली बार किसी काल्पनिक संदेश से जाँच करें।
 
-## 📁 Chrome extension source code / Chrome एक्सटेंशन सोर्स कोड
+<a name="setup-en"></a>
 
-The Chrome extension source is intended to live in the **`chrome-extension/` directory of this same repository**. It is separate from the Spring Boot application under `src/`. 
+## English
 
-Chrome Extension का कोड इसी Repository के **`chrome-extension/`** फोल्डर में रखें। यह Backend के `src/` से अलग है। 
+### 1. Choose where to run the backend
 
-| Source file / फ़ाइल | Purpose / काम |
-|---|---|
-| [`manifest.json`](https://github.com/SangaTharun/email-reply-backend/blob/main/chrome-extension/manifest.json) | Chrome permissions, scripts and settings |
-| [`content.js`](https://github.com/SangaTharun/email-reply-backend/blob/main/chrome-extension/content.js) | Gmail AI Reply button |
-| [`background.js`](https://github.com/SangaTharun/email-reply-backend/blob/main/chrome-extension/background.js) | Authenticated API request |
-| [`options.html`](https://github.com/SangaTharun/email-reply-backend/blob/main/chrome-extension/options.html) | Settings interface |
-| [`options.js`](https://github.com/SangaTharun/email-reply-backend/blob/main/chrome-extension/options.js) | Save local access token |
+The repository includes a Java 21 API and an unpacked Chrome extension. You supply your own Gemini key and backend token. The extension always runs in Chrome.
 
-**[Browse the complete Chrome extension folder](https://github.com/SangaTharun/email-reply-backend/tree/main/chrome-extension)** .
-
-**Before installing / इंस्टॉल करने से पहले:** Replace `YOUR-SERVICE-NAME` in **both** `chrome-extension/background.js` and `chrome-extension/manifest.json` with **your own Render service name**. Keep the `/api/email/generate` path. Do not copy the maintainer's private token or Gemini key.
-
-**Local-only option / लोकल विकल्प:** To test without Render, replace the URL with `http://localhost:8080/api/email/generate` in `background.js` and add `http://localhost:8080/*` to `host_permissions` in `manifest.json`. Start the backend locally first.
-
-**GitHub safety / GitHub सुरक्षा:** Upload the extension as a new directory. Do **not** replace `pom.xml`, `Dockerfile`, `src/`, or Render environment variables. A commit that only adds `chrome-extension/` and updates this README does not change the Spring Boot build. If Render automatically redeploys on every push, it may still run a new deployment of the same backend code; verify the service remains Live.
-
----
-
-# 🌍 ENGLISH — COMPLETE SETUP GUIDE
-
-## 1. What does this project do?
-
-**Gmail AI Reply Assistant** helps you draft email replies using **Google Gemini AI**. A custom Chrome extension adds an **AI Reply** button inside Gmail. When clicked, the extension sends the email text to a **Spring Boot REST API**, which calls Gemini and returns a suggested reply. The extension inserts the result into Gmail's compose box for your review.
-
-**You remain responsible for checking and sending the reply.** The application does not need to send emails automatically.
-
-### Main features
-
-- Gmail **AI Reply** button next to the compose controls.
-- Java / Spring Boot backend with a REST endpoint.
-- Google Gemini AI integration.
-- Configurable reply tone (the supplied extension uses `professional`).
-- Backend access token through the `X-API-Key` header.
-- Basic in-memory request rate limiting.
-- Docker-based deployment to Render.
-- Extension settings page for storing the backend access token locally.
-
-## 2. How it works — architecture
-
-```text
-┌─────────────────────────────────────────────────┐
-│ Gmail in Google Chrome                          │
-│  └─ AI Reply button (content.js)                │
-└──────────────────────┬──────────────────────────┘
-                       │ chrome.runtime.sendMessage
-                       ▼
-┌─────────────────────────────────────────────────┐
-│ Chrome Extension Background Service Worker      │
-│  └─ background.js                                │
-│  └─ Reads token from chrome.storage.local        │
-└──────────────────────┬──────────────────────────┘
-                       │ HTTPS POST + X-API-Key
-                       ▼
-┌─────────────────────────────────────────────────┐
-│ Spring Boot REST API                             │
-│  └─ Authentication + basic rate limiting         │
-│  └─ POST /api/email/generate                     │
-└──────────────────────┬──────────────────────────┘
-                       │ Gemini API request
-                       ▼
-┌─────────────────────────────────────────────────┐
-│ Google Gemini AI                                 │
-│  └─ Generates suggested reply                    │
-└──────────────────────┬──────────────────────────┘
-                       │ Reply text travels back
-                       ▼
-             Gmail compose / reply box
-```
-
-**Privacy notice:** Email content is transmitted to your backend and to Google's Gemini service. Do not use confidential, regulated, or workplace email without appropriate authorization and reviewing the relevant privacy policies.
-
-## 3. Technology stack
-
-| Layer | Technology | Purpose |
+| Choose one | What you need | When to use it |
 |---|---|---|
-| Backend | Java 21, Spring Boot, Maven | REST API and application logic |
-| AI | Google Gemini API | Generate email drafts |
-| Browser | Chrome Extension Manifest V3 | Integrate with Gmail |
-| Frontend | JavaScript, HTML, CSS | Button and settings page |
-| Security | `X-API-Key`, basic rate limit | Restrict access and limit requests |
-| Container | Docker | Package the backend |
-| Hosting | Render | Host the backend online |
-| Testing | Postman / curl | Verify HTTP requests |
-| Version control | Git + GitHub | Manage source code |
+| [Local setup](#local-en) | [JDK 21](https://adoptium.net/temurin/releases/?version=21) and internet access | Try the project on one computer. Keep the backend running while you use Gmail. |
+| [Render setup](#render-en) | A [Render account](https://dashboard.render.com/) | Keep the API online without running Java on your computer. Render builds the included Dockerfile. |
 
-## 4. Prerequisites
+Both routes need [Chrome](https://www.google.com/chrome/), Gmail, and access to the Gemini API. Start with steps 2 and 3, then follow **either 4A or 4B**. You can also test the API alone and stop after step 5.
 
-Install or prepare:
+### 2. Get the code
 
-1. **Java JDK 21** — [Eclipse Temurin](https://adoptium.net/temurin/releases/)
-2. **Git** — [git-scm.com](https://git-scm.com/downloads)
-3. **IntelliJ IDEA** (optional) — [jetbrains.com/idea](https://www.jetbrains.com/idea/)
-4. **Maven** (or use the repository's Maven Wrapper, if included) — [maven.apache.org](https://maven.apache.org/download.cgi)
-5. **Google Chrome** — [google.com/chrome](https://www.google.com/chrome/)
-6. **Postman** (optional) — [postman.com/downloads](https://www.postman.com/downloads/)
-7. **Google AI Studio API key** — [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
-8. **Docker Desktop** (optional for local Docker builds) — [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/)
-9. **Render account** (for hosting) — [render.com](https://render.com/)
-
-Verify the development tools:
-
-```bash
-java -version
-mvn -version
-git --version
-```
-
-Use Java **21** for this project. If the repository includes `mvnw` / `mvnw.cmd`, the Maven Wrapper can replace a separate Maven installation.
-
-## 5. Clone the backend repository
+With [Git](https://git-scm.com/downloads) installed, run these commands in a terminal.
 
 ```bash
 git clone https://github.com/SangaTharun/email-reply-backend.git
 cd email-reply-backend
 ```
 
-Open this directory in IntelliJ IDEA. Allow Maven to import and download dependencies.
+Alternatively, select **Code → Download ZIP** on GitHub and extract it. Open the folder containing `pom.xml`. It already contains [chrome-extension/](./chrome-extension/). You can complete setup without pushing any files to GitHub.
 
-> **Repository scope:** The GitHub link above contains the backend and, after uploading, the `chrome-extension/` directory. The extension installation steps below require the extension source folder (`manifest.json`, `content.js`, `background.js`, `content.css`, `options.html`, `options.js`). Use the `chrome-extension/` folder linked above after it has been committed. **Cloning only the backend does not install the Chrome extension.**
+### 3. Prepare your settings
 
-## 6. Create your Gemini API key
-
-1. Visit [Google AI Studio — API keys](https://aistudio.google.com/apikey).
-2. Sign in and create an API key for a project that supports the Gemini API.
-3. Copy it to a secure location.
-4. **Do not put the key directly in Java source code, `application.properties`, the extension, or GitHub.**
-
-API access, quotas, model availability, and billing rules can change; consult the current [Gemini API documentation](https://ai.google.dev/gemini-api/docs).
-
-## 7. Configure backend environment variables
-
-The backend expects these settings:
-
-| Environment variable | Example / meaning | Secret? |
+| Variable | How to get the value | Where to use it |
 |---|---|---|
-| `GEMINI_API_KEY` | Your own Google Gemini API key | **Yes** |
-| `GEMINI_API_URL` | `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent` | No |
-| `APP_SECURITY_TOKEN` | A random secret of at least 32 characters | **Yes** |
-| `PORT` | `8080` locally; hosting platform can assign another port | No |
+| `GEMINI_API_KEY` | Create a key in [Google AI Studio](https://aistudio.google.com/apikey). | Backend only |
+| `GEMINI_API_URL` | Copy the complete model URL below, including `:generateContent`. | Backend only |
+| `APP_SECURITY_TOKEN` | Generate a random 64-character string of letters and digits in a password manager. The minimum length is 32 characters. | Backend, API test and Chrome settings |
 
-The relevant Spring configuration should map environment variables like this:
-
-```properties
-spring.application.name=email-reply
-server.port=${PORT:8080}
-gemini.api.url=${GEMINI_API_URL}
-gemini.api.key=${GEMINI_API_KEY}
-app.security.token=${APP_SECURITY_TOKEN}
+```text
+https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent
 ```
 
-**Important:** These lines describe the expected configuration. Check your repository's actual `src/main/resources/application.properties` before changing it.
+Check [model availability](https://ai.google.dev/gemini-api/docs/models) and [pricing](https://ai.google.dev/gemini-api/docs/pricing) for your project. If you choose another model, replace only `gemini-3.5-flash-lite` with an ID that supports [generateContent](https://ai.google.dev/api/generate-content).
 
-### Generate a secure token on Windows PowerShell
+[application.properties](./src/main/resources/application.properties) already reads the three settings. Leave `PORT` unset to use `8080` locally or let Render supply it. Keep secrets out of source files, Git, shared API collections, and screenshots.
+
+<details>
+<summary>Optional — generate the backend token with Windows PowerShell</summary>
+
+Run this once in a private terminal. Store the output securely for the backend and the extension. This command only generates a value.
 
 ```powershell
 $bytes = New-Object byte[] 32
 $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-$rng.GetBytes($bytes)
-$token = [BitConverter]::ToString($bytes).Replace("-", "")
-$token
-$rng.Dispose()
+try {
+    $rng.GetBytes($bytes)
+    [BitConverter]::ToString($bytes).Replace("-", "")
+} finally {
+    $rng.Dispose()
+}
 ```
 
-This generates a random 64-character hexadecimal token. **Use your own output, never a sample token from documentation.**
+</details>
 
-### Configure IntelliJ IDEA
+<a name="local-en"></a>
 
-1. Open **Run → Edit Configurations**.
-2. Select your Spring Boot run configuration.
-3. Add `GEMINI_API_KEY`, `GEMINI_API_URL`, and `APP_SECURITY_TOKEN` under **Environment variables**.
-4. Save and start the application.
+### 4A. Start locally
 
-Do not commit local IDE settings containing secrets.
+Check that `java -version` reports Java 21. Choose **one** launch method. The [Maven Wrapper](https://maven.apache.org/wrapper/) downloads Maven on first use.
 
-## 8. Run the backend locally
+**[IntelliJ IDEA](https://www.jetbrains.com/idea/)**
 
-On Windows, from the backend project folder:
+1. Open the folder containing `pom.xml` and choose JDK 21 as the project SDK. Wait for the Maven import.
+2. Open [EmailReplyApplication.java](./src/main/java/com/email/email_reply/EmailReplyApplication.java). Create a run configuration for its `main` method, or select the existing one under **Run → Edit Configurations**.
+3. Add the three settings from step 3 under **Environment variables**. Keep the configuration private. Save and run it once.
+4. Leave the application running and go to [step 5](#test-en). An IntelliJ run configuration applies to that launch. A separate terminal needs its own variables.
+
+<details>
+<summary>Windows PowerShell — run from the project folder</summary>
+
+Enter the Gemini key first and your saved backend token second. Both prompts hide what you type. Run everything in the same window.
 
 ```powershell
-mvn spring-boot:run
+& {
+    $env:GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
+    $key = Read-Host "Gemini API key" -AsSecureString
+    $env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", $key).Password
+    $token = Read-Host "Backend token" -AsSecureString
+    $env:APP_SECURITY_TOKEN = [System.Net.NetworkCredential]::new("", $token).Password
+    .\mvnw.cmd spring-boot:run
+}
 ```
 
-Or, if the project includes Maven Wrapper:
+</details>
 
-```powershell
-.\mvnw.cmd spring-boot:run
+<details>
+<summary>macOS or Linux — use Bash in the project folder</summary>
+
+Run `bash` first if you use another shell. Enter the values from step 3 when prompted.
+
+```bash
+{
+  export GEMINI_API_URL='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent'
+  read -rsp "Gemini API key: " GEMINI_API_KEY
+  printf '\n'
+  read -rsp "Backend token: " APP_SECURITY_TOKEN
+  printf '\n'
+  export GEMINI_API_KEY APP_SECURITY_TOKEN
+  sh ./mvnw spring-boot:run
+}
 ```
 
-The default local base URL is:
+</details>
 
-```text
-http://localhost:8080
-```
+Wait for `Started EmailReplyApplication` in the logs. Keep the server running and [test the API](#test-en). If you used a terminal, stop it with **Ctrl+C** and close the session when finished.
 
-A successful startup means the API server is running; the root `/` path is not necessarily a webpage and may return 404. Test the actual API endpoint below.
+<a name="render-en"></a>
 
-## 9. Test the API in Postman
+### 4B. Deploy on Render
 
-**Method:** `POST`  
-**URL:** `http://localhost:8080/api/email/generate`
+1. In [Render Dashboard](https://dashboard.render.com/), select **New → Web Service**.
+2. Choose **Public Git Repository** and enter `https://github.com/SangaTharun/email-reply-backend`. To deploy your own changes, connect your fork instead.
+3. Select the branch to deploy (`main` for this repository). Use **Docker** and the [Dockerfile](./Dockerfile) in the repository root. Leave **Root Directory** blank.
+4. Add the three settings from step 3 under **Environment**. Review the service plan, deploy and wait for **Live**.
+5. Copy the exact HTTPS address Render shows. Replace `YOUR-SERVICE-NAME.onrender.com` in the examples below with your actual hostname.
 
-**Headers:**
+Render hosts the API. You still need to load the extension on your computer. See [Render web services](https://render.com/docs/web-services) and [Docker builds](https://render.com/docs/docker).
 
-```http
-Content-Type: application/json
-X-API-Key: YOUR_OWN_APP_SECURITY_TOKEN
-```
+<a name="test-en"></a>
 
-**Body → raw → JSON:**
+### 5. Test one request before opening Gmail
+
+Create a **POST** request in an API client such as [Postman](https://www.postman.com/downloads/). Use the URL for your setup. Check that it points to your backend before adding the token.
+
+| Backend | Request URL |
+|---|---|
+| Local | `http://localhost:8080/api/email/generate` |
+| Render | `https://YOUR-SERVICE-NAME.onrender.com/api/email/generate` |
+
+1. Under **Headers**, set `Content-Type` to `application/json`. Set `X-API-Key` to the **value** of your `APP_SECURITY_TOKEN`. Keep this value private.
+2. Select **Body → raw → JSON** and paste the sample below.
+3. Click **Send** in Postman. This calls Gemini and may use your quota.
 
 ```json
 {
-  "emailContent": "Hello, could you please share an update on the project?",
+  "emailContent": "Can we move our practice session to Friday at 3 pm?",
   "tone": "professional"
 }
 ```
 
-**Expected result:** HTTP `200 OK` with a generated reply as plain text.
+**Expected result** — `200 OK` with a plain-text reply. The wording can vary. A `404` at `/` is normal because the backend has no home page. Use the POST request above to verify it.
 
-### Security test cases
+For a quick authentication check, disable the `X-API-Key` header and repeat the request. Expect `401 Unauthorized`. Re-enable it for the next valid request.
 
-| Test | Expected response |
-|---|---|
-| Correct token + valid request | `200 OK` |
-| No token or incorrect token | `401 Unauthorized` |
-| Too many requests in a short window | `429 Too Many Requests` |
+<details>
+<summary>Optional — test the local API without Postman</summary>
 
-The example implementation uses an **in-memory, instance-wide** rate limiter (10 requests per minute in the demonstrated configuration). This is not a production-grade distributed quota system and resets when the application restarts.
+Open a second terminal while the server runs on port 8080. Choose one command and enter your saved backend token when prompted.
 
-### Optional curl example
+**Windows PowerShell**
+
+```powershell
+& {
+    $token = Read-Host "Backend token" -AsSecureString
+    $headers = @{ "X-API-Key" = [System.Net.NetworkCredential]::new("", $token).Password }
+    $body = '{"emailContent":"Can we meet on Friday?","tone":"professional"}'
+    Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/email/generate" -Headers $headers -ContentType "application/json" -Body $body
+}
+```
+
+**Bash + curl**
 
 ```bash
-curl -X POST "http://localhost:8080/api/email/generate" \
-  -H "Content-Type: application/json" \
-  -H "X-API-Key: YOUR_OWN_APP_SECURITY_TOKEN" \
-  -d '{"emailContent":"Please send the project status.","tone":"professional"}'
+(
+  read -rsp "Backend token: " token
+  printf '\n'
+  printf 'X-API-Key: %s\n' "$token" |
+    curl -sS -i 'http://localhost:8080/api/email/generate' \
+      -H @- -H 'Content-Type: application/json' \
+      -d '{"emailContent":"Can we meet on Friday?","tone":"professional"}'
+)
 ```
 
-The example above is for Bash / Git Bash. On Windows PowerShell, Postman is often simpler because shell quoting differs.
+</details>
 
-## 10. Deploy the backend with Docker on Render
+### 6. Connect the Chrome extension
 
-### Step A — Confirm the Dockerfile
+Edit these two files inside [chrome-extension/](./chrome-extension/). Choose **one row** and replace the existing URL in each file. Leave the Gmail `matches` entry unchanged.
 
-The backend repository should contain a `Dockerfile` that builds the Java application and runs the resulting JAR. Review it before deployment. If your fork has no Dockerfile, add a Java 21-compatible Dockerfile appropriate to your actual Maven build output.
-
-### Step B — Push your code to GitHub
-
-```bash
-git status
-git add .
-git commit -m "Prepare backend for deployment"
-git push origin main
-```
-
-**Before `git add .`, inspect `git status` and ensure no secrets, `.env` files, or generated sensitive files are tracked.** If your branch is not named `main`, use your actual branch name.
-
-### Step C — Create a Render web service
-
-1. Sign in to [Render Dashboard](https://dashboard.render.com/).
-2. Select **New → Web Service**.
-3. Connect your own GitHub fork or repository.
-4. Choose the branch to deploy.
-5. Select **Docker** as the runtime/language.
-6. Set the environment variables listed in Section 7.
-7. Deploy and wait for the service status to become **Live**.
-
-Render supports building Docker images from the repository Dockerfile. See [Render Docker documentation](https://render.com/docs/docker) and [Render environment variables](https://render.com/docs/configure-environment-variables).
-
-### Step D — Test your own deployed URL
-
-Render provides a URL resembling:
-
-```text
-https://YOUR-SERVICE-NAME.onrender.com
-```
-
-Send a POST request to:
-
-```text
-https://YOUR-SERVICE-NAME.onrender.com/api/email/generate
-```
-
-Include the same `X-API-Key` header and JSON body used locally. **Do not assume another developer's hosted backend or token is available for your use.**
-
-## 11. Install and configure the Chrome extension
-
-### Required extension files
-
-**Source links:** See the clickable file table near the top of this README. Download or clone the whole repository, then use the `chrome-extension/` folder.
-
-```text
-chrome-extension/
-├── manifest.json
-├── content.js
-├── background.js
-├── options.html
-├── options.js
-```
-
-The extension uses **Manifest V3**. Its background service worker sends requests to the Spring Boot API, and the Gmail content script displays the AI Reply button.
-
-### Point the extension at your own backend
-
-In `background.js`, set the API URL to **your** Render service:
-
-```javascript
-const API_URL =
-  "https://YOUR-SERVICE-NAME.onrender.com/api/email/generate";
-```
-
-In `manifest.json`, ensure `host_permissions` includes your backend origin:
-
-```json
-"host_permissions": [
-  "https://YOUR-SERVICE-NAME.onrender.com/*"
-]
-```
-
-The provided `chrome-extension/background.js` sends requests from its background service worker with the header `X-API-Key`. Never hardcode a real API token in `background.js`.
-
-### Load the extension into Chrome
-
-1. Open `chrome://extensions`.
-2. Turn on **Developer mode**.
-3. Click **Load unpacked**.
-4. Select the extension folder containing `manifest.json`.
-5. Open the extension's **Details → Extension options** page.
-6. Enter the **same `APP_SECURITY_TOKEN`** used on your backend; save it.
-7. Open Gmail and refresh the tab.
-8. Open an email, click **Reply**, and look for **AI Reply** near the compose controls.
-9. Click **AI Reply**; review and edit the generated draft before sending.
-
-Chrome's official [Load unpacked guide](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) explains the installation process.
-
-**Keep the unpacked extension folder on your computer.** Chrome needs access to those files for this installation method.
-
-## 12. Common problems and fixes
-
-| Problem | Possible cause | What to check |
+| Backend | [background.js](./chrome-extension/background.js) · `API_URL` | [manifest.json](./chrome-extension/manifest.json) · entry in `host_permissions` |
 |---|---|---|
-| `401 Unauthorized` | Missing / wrong token | Ensure Chrome options and backend `APP_SECURITY_TOKEN` match |
-| `429 Too Many Requests` | Rate limit exceeded | Wait for the limit window; avoid repeated clicks |
-| `500 Internal Server Error` | Gemini API or backend failure | Check Render logs, Gemini key, model access, quotas |
-| Extension button missing | Gmail layout changed / extension not reloaded | Reload extension and Gmail; inspect content script selectors |
-| `Failed to fetch` | Wrong URL, service unavailable, permissions | Check Render URL, `host_permissions`, HTTPS and service logs |
-| Extension options unavailable | Missing options files or manifest entry | Check `options.html`, `options.js`, and `options_page` |
-| Render deploy fails | Docker or Java build error | Inspect build logs and Java 21 configuration |
-| API works locally but not on Render | Missing Render environment variables | Check service environment and deploy logs |
+| Local | `http://localhost:8080/api/email/generate` | `http://localhost:8080/*` |
+| Render | `https://YOUR-SERVICE-NAME.onrender.com/api/email/generate` | `https://YOUR-SERVICE-NAME.onrender.com/*` |
 
-**Troubleshooting tip:** For extension background errors, visit `chrome://extensions`, find your extension, and inspect the **Service worker**. For Gmail button errors, open Gmail DevTools and inspect the Console.
+If you change the local port, update both files and the test URL. For Render, check that both hosts match your own service before entering a token.
 
-## 13. Security and responsible use
+1. Open `chrome://extensions` and enable **Developer mode**.
+2. Choose **Load unpacked** and select the `chrome-extension` folder containing `manifest.json`.
+3. Find **Email Writer Assistant**. Open **Details → Extension options**.
+4. Paste the same `APP_SECURITY_TOKEN` into **API Security Token** and click **Save Token**. Look for `Token saved successfully.` The Gemini key stays on the backend.
+5. Refresh Gmail. Open one short test message and click **Reply → AI Reply**. Check that a draft appears in the intended reply box. Review it or discard it. The extension never clicks **Send**.
 
-- **Never commit** Gemini API keys or backend tokens, even to a private repository.
-- **Never reuse** the repository author's token; generate your own.
-- Keep `.env`, credentials, and sensitive IDE configurations out of Git.
-- Rotate credentials immediately if exposed; deleting a secret from the latest commit does **not** remove it from Git history.
-- `chrome.storage.local` is convenient for personal settings but **not an encrypted secrets vault**.
-- A shared API token plus in-memory rate limiting is **basic protection**, not complete production authentication.
-- Limit data sent to Gemini. Do not process confidential company or third-party messages without permission.
-- Always review AI-generated replies for correctness, tone, privacy, and unintended commitments.
-- Gmail's HTML structure can change, requiring updates to selectors in `content.js`.
+Keep the unpacked folder in place. After editing its files, click **Reload** on the extension card and refresh Gmail. See [Chrome’s installation guide](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world).
 
-## 14. Learning resources
+### 7. Troubleshooting and limits
 
-| Topic | Official resource |
+| Symptom | What to check |
 |---|---|
-| Java | [dev.java](https://dev.java/learn/) |
-| Spring Boot | [Spring Boot documentation](https://docs.spring.io/spring-boot/index.html) |
-| REST APIs | [Spring REST guide](https://spring.io/guides/gs/rest-service) |
-| Gemini API | [Gemini API docs](https://ai.google.dev/gemini-api/docs) |
-| Gemini API key | [Google AI Studio](https://aistudio.google.com/apikey) |
-| Chrome extensions | [Chrome Extensions docs](https://developer.chrome.com/docs/extensions/) |
-| Extension installation | [Load unpacked tutorial](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) |
-| Docker | [Docker getting started](https://docs.docker.com/get-started/) |
-| Render Docker deployment | [Render Docker docs](https://render.com/docs/docker) |
-| Render secrets | [Environment variables](https://render.com/docs/configure-environment-variables) |
-| Git | [Git documentation](https://git-scm.com/doc) |
-| GitHub | [GitHub Docs](https://docs.github.com/en) |
-| Postman | [Postman learning center](https://learning.postman.com/) |
+| Startup fails | Check JDK 21, all three variables in the process you launched, token length and whether port 8080 is already in use. |
+| `401 Unauthorized` | Check the token in Postman or Chrome against the backend value. Save it again after a rotation. |
+| `429 Too Many Requests` | Wait 60 seconds. Each backend instance allows 10 authenticated requests per 60-second window, shared across callers. Restarting it resets the count. |
+| `500 Internal Server Error` | Inspect the terminal or Render logs. Check the full Gemini endpoint, key, model access and quota. |
+| `Failed to fetch` | Verify the API is running, test the POST again and compare both extension URLs with step 6. |
+| Missing button or wrong draft | Close other drafts, open one message, reload the extension and refresh Gmail. The script uses the first matching Gmail elements, so multiple open messages can confuse it. |
+| `Invalid email content` | Try a short message. The extension checks for nonblank text and a JavaScript `length` of at most 20,000. |
+
+The extension requests a professional tone. Direct API clients can pass `tone` in the JSON body. Chrome saves the backend token in `chrome.storage.local` in your profile. Treat the token as sensitive and replace it if exposed. The shared token and in-memory limit do not provide separate accounts or per-user quotas. Only process email you have permission to share with the backend and Gemini.
+
+[हिंदी में पढ़ें](#setup-hi) · [Source files](#source-files)
 
 ---
 
-# 🇮🇳 हिंदी — पूरी इंस्टॉलेशन और इम्प्लीमेंटेशन गाइड
+<a name="setup-hi"></a>
 
-## 1. यह प्रोजेक्ट क्या करता है?
+## हिंदी
 
-**Gmail AI Reply Assistant** एक Chrome Extension और Spring Boot Backend से बना AI प्रोजेक्ट है। जब आप Gmail में किसी ईमेल का **Reply** खोलकर **AI Reply** बटन दबाते हैं, तो एक्सटेंशन ईमेल का टेक्स्ट आपके Spring Boot API को भेजता है। Backend, **Google Gemini AI** की मदद से जवाब तैयार करता है और वह जवाब Gmail के reply box में डाल दिया जाता है।
+### 1. तय करें कि बैकएंड कहाँ चलाना है
 
-**महत्वपूर्ण:** जवाब भेजने से पहले उसे पढ़ना और सही करना आपकी ज़िम्मेदारी है। यह प्रोजेक्ट अपने-आप ईमेल भेजने के लिए नहीं बनाया गया है।
+इस रिपॉज़िटरी में Java 21 से बना Spring Boot API और Chrome एक्सटेंशन दोनों मिलते हैं। आपको अपनी Gemini API कुंजी और बैकएंड के लिए एक अलग टोकन बनाना होगा। दोनों तरीकों में एक्सटेंशन आपके कंप्यूटर पर Chrome में चलता है।
 
-### मुख्य सुविधाएँ
+| एक विकल्प चुनें | क्या चाहिए | कब चुनें |
+|---|---|---|
+| [अपने कंप्यूटर पर](#local-hi) | [JDK 21](https://adoptium.net/temurin/releases/?version=21) और इंटरनेट | पहली बार आज़माने के लिए। जब तक आप **AI Reply** इस्तेमाल करें, बैकएंड चालू रखें। |
+| [Render पर](#render-hi) | [Render खाता](https://dashboard.render.com/) | अगर आप अपने कंप्यूटर पर Java चलाए बिना API इस्तेमाल करना चाहते हैं। Render रिपॉज़िटरी में मौजूद Dockerfile से बैकएंड बनाता है। |
 
-- Gmail में **AI Reply** बटन।
-- **Java 21 और Spring Boot** पर बना REST API।
-- **Gemini AI** से जवाब तैयार करना।
-- `X-API-Key` से सामान्य API सुरक्षा।
-- बार-बार रिक्वेस्ट रोकने के लिए बेसिक **Rate Limiting**।
-- **Docker + Render** से Backend Hosting।
-- Extension Settings में अपना Token सेव करने की सुविधा।
+दोनों विकल्पों के लिए [Chrome](https://www.google.com/chrome/), Gmail और Gemini API की सुविधा चाहिए। पहले चरण 2 और 3 पूरे करें। फिर **4A या 4B में से एक** चुनें। अगर आप सिर्फ़ API की जाँच करना चाहते हैं, तो चरण 5 तक के निर्देश काफ़ी हैं।
 
-## 2. पूरा सिस्टम कैसे काम करता है?
+### 2. कोड डाउनलोड करें
 
-```text
-Gmail में AI Reply बटन दबाएँ
-             ↓
-Chrome Extension (content.js)
-             ↓
-Background Service Worker (background.js)
-             ↓
-X-API-Key के साथ HTTPS Request
-             ↓
-Spring Boot REST API
-             ↓
-Google Gemini AI
-             ↓
-AI से तैयार Reply
-             ↓
-Gmail Reply Box
-```
-
-**प्राइवेसी:** ईमेल का टेक्स्ट आपके Backend और Google Gemini तक जाता है। कंपनी या किसी अन्य व्यक्ति के गोपनीय ईमेल के लिए अनुमति के बिना इसका इस्तेमाल न करें।
-
-## 3. किन चीज़ों की ज़रूरत होगी?
-
-शुरू करने से पहले ये टूल तैयार रखें:
-
-1. [Java JDK 21](https://adoptium.net/temurin/releases/)
-2. [Git](https://git-scm.com/downloads)
-3. [IntelliJ IDEA](https://www.jetbrains.com/idea/) या दूसरा Java IDE
-4. [Apache Maven](https://maven.apache.org/download.cgi) (यदि Maven Wrapper मौजूद नहीं है)
-5. [Google Chrome](https://www.google.com/chrome/)
-6. [Postman](https://www.postman.com/downloads/) — API टेस्ट करने के लिए
-7. [Google AI Studio](https://aistudio.google.com/apikey) — Gemini API Key बनाने के लिए
-8. [Render](https://render.com/) — Backend ऑनलाइन चलाने के लिए
-9. [Docker](https://www.docker.com/products/docker-desktop/) — Docker को लोकल में टेस्ट करने के लिए (वैकल्पिक)
-
-इन कमांड से Java, Maven और Git चेक करें:
-
-```bash
-java -version
-mvn -version
-git --version
-```
-
-## 4. GitHub से Backend डाउनलोड करें
-
-Git Bash या Terminal में चलाएँ:
+अगर [Git](https://git-scm.com/downloads) इंस्टॉल है, तो टर्मिनल में ये कमांड चलाएँ।
 
 ```bash
 git clone https://github.com/SangaTharun/email-reply-backend.git
 cd email-reply-backend
 ```
 
-इसके बाद इस फोल्डर को IntelliJ IDEA में खोलें। Maven Dependencies डाउनलोड होने दें।
+आप GitHub पर **Code → Download ZIP** चुनकर भी फ़ाइलें डाउनलोड कर सकते हैं। ZIP निकालने के बाद वह फ़ोल्डर खोलें जिसमें `pom.xml` है। उसी में [chrome-extension/](./chrome-extension/) फ़ोल्डर भी है। सेटअप के लिए GitHub पर कुछ भी पुश करने की ज़रूरत नहीं है।
 
-> **ध्यान दें:** यह लिंक Backend Repository का है। Gmail Extension चलाने के लिए `manifest.json`, `content.js`, `background.js`, `content.css`, `options.html`, और `options.js` वाली Extension Directory भी चाहिए। ये फाइलें इसी Repository के `chrome-extension/` फोल्डर में उपलब्ध होंगी, जब इन्हें Commit किया जाएगा। सिर्फ Backend Clone करने से Extension इंस्टॉल नहीं होगा।
+### 3. बैकएंड की सेटिंग्स तैयार करें
 
-## 5. Gemini API Key बनाएँ
+| वेरिएबल | इसकी वैल्यू कहाँ से मिलेगी | कहाँ इस्तेमाल करें |
+|---|---|---|
+| `GEMINI_API_KEY` | [Google AI Studio](https://aistudio.google.com/apikey) में अपनी API कुंजी बनाएँ। | सिर्फ़ बैकएंड में |
+| `GEMINI_API_URL` | नीचे दिया गया पूरा URL कॉपी करें। अंत में `:generateContent` ज़रूर रखें। | सिर्फ़ बैकएंड में |
+| `APP_SECURITY_TOKEN` | पासवर्ड मैनेजर से 64 अक्षरों और अंकों का रैंडम टोकन बनाएँ। इसकी लंबाई कम से कम 32 होनी चाहिए। | बैकएंड, API की जाँच और Chrome सेटिंग्स में |
 
-1. [Google AI Studio](https://aistudio.google.com/apikey) खोलें।
-2. Google Account से Sign in करें।
-3. Gemini API Key बनाएँ।
-4. Key को सुरक्षित रखें।
-5. **API Key को GitHub, Java Source Code या Chrome Extension में कभी पेस्ट न करें।**
-
-API के मॉडल, लिमिट और कीमत की ताज़ा जानकारी के लिए [Gemini API Docs](https://ai.google.dev/gemini-api/docs) देखें।
-
-## 6. Environment Variables सेट करें
-
-Backend में इन Variables की ज़रूरत है:
-
-| Variable | क्या भरना है? |
-|---|---|
-| `GEMINI_API_KEY` | अपनी Gemini API Key |
-| `GEMINI_API_URL` | `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent` |
-| `APP_SECURITY_TOKEN` | अपना Random Security Token (कम से कम 32 अक्षर) |
-| `PORT` | लोकल में `8080` (वैकल्पिक) |
-
-`application.properties` में इन Variables का Mapping इस तरह होना चाहिए:
-
-```properties
-spring.application.name=email-reply
-server.port=${PORT:8080}
-gemini.api.url=${GEMINI_API_URL}
-gemini.api.key=${GEMINI_API_KEY}
-app.security.token=${APP_SECURITY_TOKEN}
+```text
+https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent
 ```
 
-**नोट:** अपने Repository की मौजूदा `application.properties` फाइल पहले चेक करें।
+अपने प्रोजेक्ट के लिए [उपलब्ध मॉडल](https://ai.google.dev/gemini-api/docs/models) और [शुल्क](https://ai.google.dev/gemini-api/docs/pricing) देख लें। दूसरा मॉडल चुनने पर URL में सिर्फ़ `gemini-3.5-flash-lite` की जगह उस मॉडल की ID डालें। मॉडल में [generateContent](https://ai.google.dev/api/generate-content) की सुविधा होनी चाहिए।
 
-### Windows PowerShell में Token बनाएँ
+[application.properties](./src/main/resources/application.properties) में तीनों वेरिएबल पहले से जुड़े हैं। `PORT` सेट करना वैकल्पिक है। अपने कंप्यूटर पर डिफ़ॉल्ट पोर्ट `8080` है। Render खुद पोर्ट देता है। API कुंजी और टोकन को कोड, Git, साझा Postman कलेक्शन या स्क्रीनशॉट में शामिल न करें।
+
+<details>
+<summary>वैकल्पिक — Windows PowerShell से बैकएंड टोकन बनाएँ</summary>
+
+इसे ऐसी विंडो में एक बार चलाएँ जिसे सिर्फ़ आप देख सकें। जो टोकन दिखे, उसे सुरक्षित रखें। बाद में यही टोकन बैकएंड और Chrome में डालना होगा। यह कमांड सिर्फ़ टोकन बनाती है।
 
 ```powershell
 $bytes = New-Object byte[] 32
 $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-$rng.GetBytes($bytes)
-$token = [BitConverter]::ToString($bytes).Replace("-", "")
-$token
-$rng.Dispose()
+try {
+    $rng.GetBytes($bytes)
+    [BitConverter]::ToString($bytes).Replace("-", "")
+} finally {
+    $rng.Dispose()
+}
 ```
 
-इससे 64 अक्षरों का Random Token मिलेगा। यही Token Backend और Chrome Extension, दोनों में इस्तेमाल होगा।
+</details>
 
-### IntelliJ में Variables डालें
+<a name="local-hi"></a>
 
-1. **Run → Edit Configurations** खोलें।
-2. Spring Boot Configuration चुनें।
-3. **Environment variables** में ऊपर दिए गए Variables जोड़ें।
-4. Save करके Application चलाएँ।
+### 4A. अपने कंप्यूटर पर बैकएंड चलाएँ
 
-## 7. Backend लोकल में चलाएँ
+`java -version` चलाकर देखें कि Java 21 मिल रहा है। नीचे दिए गए तरीकों में से **सिर्फ़ एक** चुनें। पहली बार चलने पर [Maven Wrapper](https://maven.apache.org/wrapper/) खुद Maven डाउनलोड कर लेता है।
 
-Terminal में:
+**[IntelliJ IDEA](https://www.jetbrains.com/idea/)**
+
+1. `pom.xml` वाला फ़ोल्डर खोलें। प्रोजेक्ट का SDK **JDK 21** चुनें और Maven इम्पोर्ट पूरा होने दें।
+2. [EmailReplyApplication.java](./src/main/java/com/email/email_reply/EmailReplyApplication.java) खोलें। उसके `main` मेथड के लिए रन कॉन्फ़िगरेशन बनाएँ या **Run → Edit Configurations** में मौजूदा कॉन्फ़िगरेशन चुनें।
+3. **Environment variables** में चरण 3 के तीनों नाम और उनकी वैल्यू डालें। इस कॉन्फ़िगरेशन को निजी रखें। सेव करके ऐप एक बार चलाएँ।
+4. ऐप चालू रखें और [चरण 5](#test-hi) पर जाएँ। IntelliJ की ये सेटिंग्स अलग टर्मिनल में अपने आप लागू नहीं होतीं।
+
+<details>
+<summary>Windows PowerShell — प्रोजेक्ट फ़ोल्डर में चलाएँ</summary>
+
+पहले Gemini API कुंजी और फिर अपना बैकएंड टोकन डालें। टाइप करते समय दोनों स्क्रीन पर नहीं दिखेंगे। सभी कमांड एक ही विंडो में चलाएँ।
 
 ```powershell
-mvn spring-boot:run
+& {
+    $env:GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
+    $key = Read-Host "Gemini API key" -AsSecureString
+    $env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", $key).Password
+    $token = Read-Host "Backend token" -AsSecureString
+    $env:APP_SECURITY_TOKEN = [System.Net.NetworkCredential]::new("", $token).Password
+    .\mvnw.cmd spring-boot:run
+}
 ```
 
-यदि Maven Wrapper उपलब्ध है:
+</details>
 
-```powershell
-.\mvnw.cmd spring-boot:run
+<details>
+<summary>macOS या Linux — प्रोजेक्ट फ़ोल्डर में Bash से चलाएँ</summary>
+
+अगर आप कोई दूसरा शेल इस्तेमाल करते हैं, तो पहले `bash` चलाएँ। पूछे जाने पर चरण 3 में तैयार की गई वैल्यू डालें।
+
+```bash
+{
+  export GEMINI_API_URL='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent'
+  read -rsp "Gemini API key: " GEMINI_API_KEY
+  printf '\n'
+  read -rsp "Backend token: " APP_SECURITY_TOKEN
+  printf '\n'
+  export GEMINI_API_KEY APP_SECURITY_TOKEN
+  sh ./mvnw spring-boot:run
+}
 ```
 
-Backend सामान्यतः यहाँ चलेगा:
+</details>
 
-```text
-http://localhost:8080
-```
+लॉग में `Started EmailReplyApplication` दिखने तक इंतज़ार करें। बैकएंड चालू रखें और [API की जाँच करें](#test-hi)। अगर आपने टर्मिनल से ऐप चलाया है, तो काम पूरा होने पर **Ctrl+C** से उसे रोकें और टर्मिनल बंद करें।
 
-ब्राउज़र में `/` खोलने पर 404 दिखना ज़रूरी नहीं कि Error हो; इस प्रोजेक्ट में असली API Endpoint टेस्ट करें।
+<a name="render-hi"></a>
 
-## 8. Postman में API टेस्ट करें
+### 4B. Render पर बैकएंड चलाएँ
 
-**Method:** `POST`  
-**URL:** `http://localhost:8080/api/email/generate`
+1. [Render Dashboard](https://dashboard.render.com/) में **New → Web Service** चुनें।
+2. **Public Git Repository** में `https://github.com/SangaTharun/email-reply-backend` डालें। अगर आप अपने बदलाव डिप्लॉय करना चाहते हैं, तो अपना फ़ोर्क कनेक्ट करें।
+3. इस रिपॉज़िटरी के लिए `main` ब्रांच चुनें। रनटाइम में **Docker** चुनें। [Dockerfile](./Dockerfile) पहले से मुख्य फ़ोल्डर में है। **Root Directory** खाली छोड़ें।
+4. **Environment** में चरण 3 के तीनों वेरिएबल डालें। प्लान और उसका शुल्क जाँचें। फिर डिप्लॉय करें और स्टेटस **Live** होने दें।
+5. Render पर दिखने वाला पूरा HTTPS पता कॉपी करें। आगे दिए गए उदाहरणों में `YOUR-SERVICE-NAME.onrender.com` की जगह अपनी सर्विस का होस्टनेम डालें।
 
-**Headers:**
+Render पर API चलती है। एक्सटेंशन को अपने कंप्यूटर पर Chrome में लोड करना होगा। मदद के लिए [Render Web Services](https://render.com/docs/web-services) और [Docker से डिप्लॉय करने के निर्देश](https://render.com/docs/docker) देखें।
 
-```http
-Content-Type: application/json
-X-API-Key: YOUR_OWN_APP_SECURITY_TOKEN
-```
+<a name="test-hi"></a>
 
-**Body → raw → JSON:**
+### 5. Gmail खोलने से पहले API की जाँच करें
+
+[Postman](https://www.postman.com/downloads/) जैसे किसी API क्लाइंट में एक **POST** रिक्वेस्ट बनाएँ। टोकन डालने से पहले जाँचें कि URL आपके अपने बैकएंड का है।
+
+| बैकएंड | रिक्वेस्ट का URL |
+|---|---|
+| अपने कंप्यूटर पर | `http://localhost:8080/api/email/generate` |
+| Render पर | `https://YOUR-SERVICE-NAME.onrender.com/api/email/generate` |
+
+1. **Headers** में `Content-Type` की वैल्यू `application/json` रखें। `X-API-Key` में अपने `APP_SECURITY_TOKEN` की **वास्तविक वैल्यू** डालें। इसे निजी रखें।
+2. **Body → raw → JSON** चुनें और नीचे दिया गया उदाहरण पेस्ट करें।
+3. Postman में **Send** पर क्लिक करें। इस जाँच में Gemini का कोटा इस्तेमाल हो सकता है।
 
 ```json
 {
-  "emailContent": "Hello, please share an update on the project.",
+  "emailContent": "Can we move our practice session to Friday at 3 pm?",
   "tone": "professional"
 }
 ```
 
-**Expected Result:** `200 OK` और AI से तैयार Reply Text।
+**सही नतीजा** — `200 OK` के साथ सादे टेक्स्ट में जवाब मिलेगा। हर बार शब्द अलग हो सकते हैं। इस API का कोई होम पेज नहीं है, इसलिए `/` पर `404` आ सकता है। जाँच के लिए ऊपर दी गई POST रिक्वेस्ट इस्तेमाल करें।
 
-### Security Test
+टोकन की जाँच के लिए `X-API-Key` हेडर को बंद करके फिर से रिक्वेस्ट भेजें। अब `401 Unauthorized` मिलना चाहिए। अगली रिक्वेस्ट से पहले हेडर दोबारा चालू कर दें।
 
-| स्थिति | Expected HTTP Status |
+<details>
+<summary>वैकल्पिक — Postman के बिना लोकल API की जाँच करें</summary>
+
+सर्वर को पोर्ट 8080 पर चालू रखें। दूसरा टर्मिनल खोलें और नीचे दिए गए तरीकों में से एक चुनें। पूछे जाने पर अपना बैकएंड टोकन डालें।
+
+**Windows PowerShell**
+
+```powershell
+& {
+    $token = Read-Host "Backend token" -AsSecureString
+    $headers = @{ "X-API-Key" = [System.Net.NetworkCredential]::new("", $token).Password }
+    $body = '{"emailContent":"Can we meet on Friday?","tone":"professional"}'
+    Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/email/generate" -Headers $headers -ContentType "application/json" -Body $body
+}
+```
+
+**Bash + curl**
+
+```bash
+(
+  read -rsp "Backend token: " token
+  printf '\n'
+  printf 'X-API-Key: %s\n' "$token" |
+    curl -sS -i 'http://localhost:8080/api/email/generate' \
+      -H @- -H 'Content-Type: application/json' \
+      -d '{"emailContent":"Can we meet on Friday?","tone":"professional"}'
+)
+```
+
+</details>
+
+### 6. Chrome एक्सटेंशन को बैकएंड से जोड़ें
+
+[chrome-extension/](./chrome-extension/) फ़ोल्डर में नीचे दी गई दोनों फ़ाइलें खोलें। अपनी सेटिंग के हिसाब से **एक पंक्ति** चुनें और दोनों फ़ाइलों में पहले से मौजूद URL बदलें। Gmail की `matches` सेटिंग वैसी ही रखें।
+
+| बैकएंड | [background.js](./chrome-extension/background.js) में `API_URL` | [manifest.json](./chrome-extension/manifest.json) में `host_permissions` की एंट्री |
+|---|---|---|
+| अपने कंप्यूटर पर | `http://localhost:8080/api/email/generate` | `http://localhost:8080/*` |
+| Render पर | `https://YOUR-SERVICE-NAME.onrender.com/api/email/generate` | `https://YOUR-SERVICE-NAME.onrender.com/*` |
+
+अगर आपने लोकल पोर्ट बदला है, तो दोनों फ़ाइलों और Postman के URL में भी पोर्ट बदलें। Render का इस्तेमाल करते समय टोकन डालने से पहले जाँचें कि दोनों फ़ाइलों में आपकी ही सर्विस का होस्टनेम है।
+
+1. Chrome में `chrome://extensions` खोलें और **Developer mode** चालू करें।
+2. **Load unpacked** पर क्लिक करें। `chrome-extension` फ़ोल्डर चुनें जिसमें `manifest.json` है।
+3. **Email Writer Assistant** ढूँढें और **Details → Extension options** खोलें।
+4. **API Security Token** में वही `APP_SECURITY_TOKEN` डालें जो बैकएंड में है। **Save Token** दबाएँ। स्क्रीन पर `Token saved successfully.` दिखेगा। Gemini API कुंजी सिर्फ़ बैकएंड में रखें।
+5. Gmail रीफ़्रेश करें। जाँच के लिए एक छोटा ईमेल खोलें और **Reply → AI Reply** पर क्लिक करें। देखें कि सही ईमेल के जवाब में ड्राफ़्ट बना है। आप उसे बदल सकते हैं या हटा सकते हैं। एक्सटेंशन अपने आप ईमेल नहीं भेजता।
+
+एक्सटेंशन का फ़ोल्डर उसी जगह रखें। फ़ाइलें बदलने के बाद Chrome में एक्सटेंशन के कार्ड पर **Reload** दबाएँ और Gmail रीफ़्रेश करें। [Chrome में एक्सटेंशन लोड करने के निर्देश](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) भी देख सकते हैं।
+
+### 7. आम समस्याएँ और सीमाएँ
+
+| समस्या | क्या जाँचें |
 |---|---|
-| सही Token | `200 OK` |
-| गलत या खाली Token | `401 Unauthorized` |
-| बहुत ज़्यादा Requests | `429 Too Many Requests` |
+| बैकएंड शुरू नहीं होता | JDK 21, ऐप चलाने वाली विंडो या कॉन्फ़िगरेशन में तीनों वेरिएबल और टोकन की लंबाई जाँचें। देखें कि पोर्ट 8080 पर कोई दूसरा ऐप तो नहीं चल रहा है। |
+| `401 Unauthorized` | Postman या Chrome का टोकन बैकएंड के टोकन से मिलाएँ। टोकन बदलने के बाद नया टोकन सेव करें। |
+| `429 Too Many Requests` | 60 सेकंड रुकें। बैकएंड के हर इंस्टेंस पर सभी उपयोगकर्ताओं को मिलाकर 60 सेकंड में सही टोकन वाली 10 रिक्वेस्ट की सीमा है। रीस्टार्ट पर गिनती फिर से शुरू होती है। |
+| `500 Internal Server Error` | टर्मिनल या Render के लॉग देखें। Gemini का पूरा URL, API कुंजी, मॉडल की उपलब्धता और कोटा जाँचें। |
+| `Failed to fetch` | बैकएंड चालू है या नहीं, जाँचें। POST रिक्वेस्ट दोबारा आज़माएँ और दोनों फ़ाइलों के URL चरण 6 से मिलाएँ। |
+| बटन नहीं दिखता या ड्राफ़्ट गलत जगह बनता है | बाकी ड्राफ़्ट बंद करें और एक ही संदेश खोलें। एक्सटेंशन रीलोड करें और Gmail रीफ़्रेश करें। कई संदेश खुले हों तो स्क्रिप्ट गलत संदेश या ड्राफ़्ट चुन सकती है। |
+| `Invalid email content` | छोटा संदेश आज़माएँ। टेक्स्ट खाली नहीं होना चाहिए और उसकी JavaScript `length` 20,000 तक हो सकती है। |
 
-इस Demo में Rate Limiter मेमोरी में काम करता है; सर्वर रीस्टार्ट होने पर इसकी गिनती रीसेट हो सकती है।
+एक्सटेंशन पेशेवर भाषा में जवाब माँगता है। सीधे API का इस्तेमाल करते समय JSON में `tone` दे सकते हैं। Chrome टोकन को आपकी प्रोफ़ाइल में `chrome.storage.local` में रखता है। अगर टोकन किसी और को मिल जाए, तो उसे बदलें। सभी उपयोगकर्ताओं के लिए एक ही टोकन और हर इंस्टेंस पर एक साझा सीमा है। सिर्फ़ वे ईमेल इस्तेमाल करें जिन्हें बैकएंड और Gemini के साथ साझा करने की अनुमति है।
 
-## 9. Render पर Backend Deploy करें
-
-1. अपने GitHub Repository में `Dockerfile` की जाँच करें।
-2. सुनिश्चित करें कि Code GitHub पर Push हो चुका है।
-3. [Render Dashboard](https://dashboard.render.com/) खोलें।
-4. **New → Web Service** चुनें।
-5. अपना GitHub Repository Connect करें।
-6. Runtime / Language में **Docker** चुनें।
-7. `GEMINI_API_KEY`, `GEMINI_API_URL`, और `APP_SECURITY_TOKEN` को Environment Variables में जोड़ें।
-8. Deploy करें और Service का Status **Live** होने तक इंतज़ार करें।
-
-आपको अपनी URL मिलेगी, उदाहरण के लिए:
-
-```text
-https://YOUR-SERVICE-NAME.onrender.com
-```
-
-अब Postman में इस URL को टेस्ट करें:
-
-```text
-https://YOUR-SERVICE-NAME.onrender.com/api/email/generate
-```
-
-**ध्यान दें:** हर Developer को अपनी Gemini Key, Security Token और Render Service बनानी चाहिए।
-
-## 10. Chrome Extension इंस्टॉल करें
-
-### Extension फोल्डर की फाइलें
-
-**Source Links:** README की शुरुआत में सभी 6 फाइलों के GitHub लिंक दिए गए हैं। Repository Clone करें और `chrome-extension/` फोल्डर इस्तेमाल करें।
-
-```text
-chrome-extension/
-├── manifest.json
-├── content.js
-├── background.js
-├── options.html
-├── options.js
-```
-
-### अपनी Render URL लगाएँ
-
-`background.js` में:
-
-```javascript
-const API_URL =
-  "https://YOUR-SERVICE-NAME.onrender.com/api/email/generate";
-```
-
-`manifest.json` में अपनी Service को Permission दें:
-
-```json
-"host_permissions": [
-  "https://YOUR-SERVICE-NAME.onrender.com/*"
-]
-```
-
-### Chrome में Load करें
-
-1. Chrome में `chrome://extensions` खोलें।
-2. **Developer mode** चालू करें।
-3. **Load unpacked** पर क्लिक करें।
-4. Extension फोल्डर चुनें, जिसमें `manifest.json` मौजूद हो।
-5. Extension के **Details → Extension options** खोलें।
-6. अपना `APP_SECURITY_TOKEN` डालकर Save करें।
-7. Gmail खोलें और पेज Refresh करें।
-8. किसी ईमेल का **Reply** खोलें।
-9. **AI Reply** बटन दबाएँ।
-10. तैयार जवाब पढ़ें, ज़रूरत हो तो बदलें और फिर खुद Send करें।
-
-**महत्वपूर्ण:** `Load unpacked` से इंस्टॉल करने पर Extension का लोकल फोल्डर डिलीट न करें। Chrome को इसकी फाइलें चाहिए होती हैं।
-
-## 11. सामान्य Errors और Solutions
-
-| Error | क्या करें? |
-|---|---|
-| `401 Unauthorized` | Backend और Extension में Token एक जैसा रखें। |
-| `429 Too Many Requests` | थोड़ी देर रुककर फिर Request भेजें। |
-| `500 Internal Server Error` | Render Logs, Gemini API Key और API Quota चेक करें। |
-| Gmail में AI Reply बटन नहीं दिखता | Extension और Gmail Reload करें; Gmail Selectors चेक करें। |
-| `Failed to fetch` | Render URL, HTTPS और `host_permissions` चेक करें। |
-| Render Deploy Fail | Dockerfile, Build Logs और Java Version चेक करें। |
-| Extension Settings नहीं खुलती | `options.html`, `options.js`, `manifest.json` चेक करें। |
-
-## 12. Security — बहुत ज़रूरी बातें
-
-- Gemini API Key और Security Token को **कभी Public GitHub Repository में Upload न करें**।
-- अपना Token खुद बनाएँ; किसी और का Token इस्तेमाल न करें।
-- Secret Leak होने पर तुरंत नया Token / Key बनाएँ और पुराना रद्द करें।
-- `chrome.storage.local` कोई Encrypted Secret Vault नहीं है।
-- Demo Authentication और Rate Limiting, Production-level Security का पूरा विकल्प नहीं हैं।
-- कंपनी के Confidential Emails या दूसरे लोगों के Private Data का इस्तेमाल बिना अनुमति न करें।
-- AI से तैयार Reply भेजने से पहले उसकी Accuracy और Tone ज़रूर जाँचें।
-
-## 13. सीखने के लिए उपयोगी Resources
-
-| विषय | लिंक |
-|---|---|
-| Java | [Java Learning](https://dev.java/learn/) |
-| Spring Boot | [Spring Boot Documentation](https://docs.spring.io/spring-boot/index.html) |
-| REST API | [Spring REST Tutorial](https://spring.io/guides/gs/rest-service) |
-| Gemini AI | [Gemini API Documentation](https://ai.google.dev/gemini-api/docs) |
-| Chrome Extension | [Chrome Extension Docs](https://developer.chrome.com/docs/extensions/) |
-| Docker | [Docker Getting Started](https://docs.docker.com/get-started/) |
-| Render | [Render Documentation](https://render.com/docs/) |
-| Git / GitHub | [Git Documentation](https://git-scm.com/doc) · [GitHub Docs](https://docs.github.com/en) |
-| Postman | [Postman Learning Center](https://learning.postman.com/) |
+[Read in English](#setup-en) · [सोर्स फ़ाइलें](#source-files)
 
 ---
 
-# 🤝 Contributing / योगदान
+<a name="source-files"></a>
 
-Contributions, bug reports, and documentation improvements are welcome. Please open a GitHub Issue or Pull Request. Do not include real email content, passwords, API keys, or access tokens in issues or pull requests.
+## Source files / सोर्स फ़ाइलें
 
-# 📄 License / लाइसेंस
+| File | Role | काम |
+|---|---|---|
+| [content.js](./chrome-extension/content.js) | Adds the Gmail button, reads the message and inserts the draft | बटन दिखाता है, संदेश पढ़ता है और ड्राफ़्ट भरता है |
+| [background.js](./chrome-extension/background.js) | Sends the POST request with the backend token | टोकन के साथ API को रिक्वेस्ट भेजता है |
+| [manifest.json](./chrome-extension/manifest.json) | Declares Gmail access, backend permissions and extension scripts | Gmail, बैकएंड और स्क्रिप्ट की सेटिंग्स |
+| [options.html](./chrome-extension/options.html) · [options.js](./chrome-extension/options.js) | Displays settings and saves the backend token | सेटिंग्स दिखाता है और टोकन सेव करता है |
+| [EmailGeneratorController.java](./src/main/java/com/email/email_reply/app/EmailGeneratorController.java) | Receives the POST and returns plain text | रिक्वेस्ट लेता है और सादे टेक्स्ट में जवाब देता है |
+| [EmailRequest.java](./src/main/java/com/email/email_reply/app/EmailRequest.java) | Defines `emailContent` and `tone` | रिक्वेस्ट के फ़ील्ड तय करता है |
+| [ApiSecurityFilter.java](./src/main/java/com/email/email_reply/app/ApiSecurityFilter.java) | Checks the token and counts requests | टोकन की जाँच करता है और रिक्वेस्ट गिनता है |
+| [EmailGeneratorService.java](./src/main/java/com/email/email_reply/app/EmailGeneratorService.java) | Builds the prompt and calls Gemini | निर्देश तैयार करता है और Gemini से जवाब लेता है |
 
-**No license is specified in this README.** Unless the repository owner adds a `LICENSE` file, visitors should not assume they have permission to redistribute or reuse the code beyond what applicable law permits. If you want others to freely reuse it, consider adding an appropriate open-source license.
+### Developer resources / डेवलपर के लिए उपयोगी लिंक
 
-# ⭐ Project note / प्रोजेक्ट नोट
+[Java](https://dev.java/learn/) · [Spring REST](https://spring.io/guides/gs/rest-service) · [Gemini API](https://ai.google.dev/gemini-api/docs) · [Chrome extensions](https://developer.chrome.com/docs/extensions/) · [Render environment variables](https://render.com/docs/configure-environment-variables) · [Git](https://git-scm.com/doc)
 
-This project is intended for learning **Java, Spring Boot, REST APIs, AI integration, Chrome Extensions, Docker, and deployment** through a real working application.
+### Contributing / योगदान
 
-यह प्रोजेक्ट **Java, Spring Boot, REST API, AI Integration, Chrome Extension, Docker और Deployment** को एक वास्तविक प्रोजेक्ट के माध्यम से सीखने के लिए बनाया गया है।
+For bug reports and pull requests, include the setup you used, steps to reproduce, and expected and actual results. Replace email text with a fictional example. Remove keys, tokens and personal details from logs and screenshots.
+
+बग रिपोर्ट या पुल रिक्वेस्ट में अपना सेटअप, समस्या दोहराने के चरण, अपेक्षित नतीजा और असल में क्या हुआ, यह लिखें। असली ईमेल की जगह काल्पनिक उदाहरण दें। लॉग और स्क्रीनशॉट से कुंजियाँ, टोकन और निजी जानकारी हटा दें।
+
+### License / लाइसेंस
+
+This repository currently has no `LICENSE` file.  
+इस रिपॉज़िटरी में फ़िलहाल `LICENSE` फ़ाइल नहीं है।
