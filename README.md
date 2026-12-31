@@ -20,7 +20,6 @@ Chrome Extension का कोड इसी Repository के **`chrome-extensio
 |---|---|
 | [`manifest.json`](https://github.com/SangaTharun/email-reply-backend/blob/main/chrome-extension/manifest.json) | Chrome permissions, scripts and settings |
 | [`content.js`](https://github.com/SangaTharun/email-reply-backend/blob/main/chrome-extension/content.js) | Gmail AI Reply button |
-| [`content.css`](https://github.com/SangaTharun/email-reply-backend/blob/main/chrome-extension/content.css) | Button styling |
 | [`background.js`](https://github.com/SangaTharun/email-reply-backend/blob/main/chrome-extension/background.js) | Authenticated API request |
 | [`options.html`](https://github.com/SangaTharun/email-reply-backend/blob/main/chrome-extension/options.html) | Settings interface |
 | [`options.js`](https://github.com/SangaTharun/email-reply-backend/blob/main/chrome-extension/options.js) | Save local access token |
