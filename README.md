@@ -153,7 +153,7 @@ The backend expects these settings:
 | Environment variable | Example / meaning | Secret? |
 |---|---|---|
 | `GEMINI_API_KEY` | Your own Google Gemini API key | **Yes** |
-| `GEMINI_API_URL` | `https://generativelanguage.googleapis.com` | No |
+| `GEMINI_API_URL` | `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent` | No |
 | `APP_SECURITY_TOKEN` | A random secret of at least 32 characters | **Yes** |
 | `PORT` | `8080` locally; hosting platform can assign another port | No |
 
