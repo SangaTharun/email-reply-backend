@@ -311,7 +311,6 @@ Include the same `X-API-Key` header and JSON body used locally. **Do not assume 
 chrome-extension/
 ├── manifest.json
 ├── content.js
-├── content.css
 ├── background.js
 ├── options.html
 ├── options.js
@@ -619,7 +618,6 @@ https://YOUR-SERVICE-NAME.onrender.com/api/email/generate
 chrome-extension/
 ├── manifest.json
 ├── content.js
-├── content.css
 ├── background.js
 ├── options.html
 ├── options.js
