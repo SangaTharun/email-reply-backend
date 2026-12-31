@@ -1,6 +1,6 @@
 
 const API_URL =
-  "https://email-reply-backend-jle6.onrender.com/api/email/generate";
+  "https://YOUR-PROJECT-NAME.onrender.com/api/email/generate";
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type !== "GENERATE_REPLY") {
