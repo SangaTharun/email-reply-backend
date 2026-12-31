@@ -8,7 +8,7 @@
     "storage"
   ],
   "host_permissions": [
-    "https://YOUR_PROJETC-NAME.onrender.com/*"
+    "https://YOUR-PROJECT-NAME.onrender.com/*"
   ],
   "background": {
     "service_worker": "background.js"
