@@ -1,0 +1,100 @@
+package com.email.email_reply.app;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.http.MediaType;
+import org.springframework.web.reactive.function.client.WebClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+import java.util.Map;
+
+@Service
+public class EmailGeneratorService {
+
+    private final WebClient webClient;
+    private final ObjectMapper objectMapper;
+
+    @Value("${gemini.api.url}")
+    private String geminiApiUrl;
+
+    @Value("${gemini.api.key}")
+    private String geminiApiKey;
+
+    public EmailGeneratorService(ObjectMapper objectMapper) {
+        this.webClient = WebClient.builder().build();
+        this.objectMapper = objectMapper;
+    }
+
+    public String generateEmailReply(EmailRequest emailRequest) {
+
+        String prompt = buildPrompt(emailRequest);
+
+        Map<String, Object> requestBody = Map.of(
+                "contents", new Object[]{
+                        Map.of("parts", new Object[]{
+                                Map.of("text", prompt)
+                        })
+                }
+        );
+
+        String response = webClient.post()
+                .uri(geminiApiUrl)
+                .header("x-goog-api-key", geminiApiKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(requestBody)
+                .retrieve()
+                .bodyToMono(String.class)
+                .block();
+
+        return extractResponseContent(response);
+    }
+
+    private String extractResponseContent(String response) {
+        try {
+            JsonNode rootNode = objectMapper.readTree(response);
+
+            JsonNode candidates = rootNode.path("candidates");
+
+            if (!candidates.isArray() || candidates.size() == 0) {
+                throw new IllegalStateException(
+                        "Gemini returned no candidates."
+                );
+            }
+
+            return candidates.get(0)
+                    .path("content")
+                    .path("parts")
+                    .path(0)
+                    .path("text")
+                    .asText();
+
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                    "Error processing Gemini response", e
+            );
+        }
+    }
+
+    private String buildPrompt(EmailRequest emailRequest) {
+
+        StringBuilder prompt = new StringBuilder();
+
+        prompt.append(
+                "Generate a professional email reply for the following email. "
+                        + "Do not generate a subject line. "
+        );
+
+        if (emailRequest.getTone() != null
+                && !emailRequest.getTone().isBlank()) {
+            prompt.append("Use a ")
+                    .append(emailRequest.getTone())
+                    .append(" tone. ");
+        }
+
+        prompt.append("\nOriginal email:\n")
+                .append(emailRequest.getEmailContent());
+
+        return prompt.toString();
+    }
+}
