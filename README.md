@@ -12,7 +12,7 @@
 
 ## 📁 Chrome extension source code / Chrome एक्सटेंशन सोर्स कोड
 
-The Chrome extension source is intended to live in the **`chrome-extension/` directory of this same repository**. It is separate from the Spring Boot application under `src/`. The links below will work **after you upload the files and commit them to `main`**.
+The Chrome extension source is intended to live in the **`chrome-extension/` directory of this same repository**. It is separate from the Spring Boot application under `src/`. 
 
 Chrome Extension का कोड इसी Repository के **`chrome-extension/`** फोल्डर में रखें। यह Backend के `src/` से अलग है। नीचे दिए गए लिंक **फाइलें GitHub पर अपलोड करके `main` में Commit करने के बाद** काम करेंगे।
 
