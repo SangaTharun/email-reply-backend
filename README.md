@@ -24,7 +24,7 @@ Chrome Extension का कोड इसी Repository के **`chrome-extensio
 | [`options.html`](https://github.com/SangaTharun/email-reply-backend/blob/main/chrome-extension/options.html) | Settings interface |
 | [`options.js`](https://github.com/SangaTharun/email-reply-backend/blob/main/chrome-extension/options.js) | Save local access token |
 
-**[Browse the complete Chrome extension folder](https://github.com/SangaTharun/email-reply-backend/tree/main/chrome-extension)** (available after commit).
+**[Browse the complete Chrome extension folder](https://github.com/SangaTharun/email-reply-backend/tree/main/chrome-extension)** .
 
 **Before installing / इंस्टॉल करने से पहले:** Replace `YOUR-SERVICE-NAME` in **both** `chrome-extension/background.js` and `chrome-extension/manifest.json` with **your own Render service name**. Keep the `/api/email/generate` path. Do not copy the maintainer's private token or Gemini key.
 
