@@ -8,7 +8,7 @@
     "storage"
   ],
   "host_permissions": [
-    "https://email-reply-backend-jle6.onrender.com/*"
+    "https://YOUR_PROJETC-NAME.onrender.com/*"
   ],
   "background": {
     "service_worker": "background.js"
