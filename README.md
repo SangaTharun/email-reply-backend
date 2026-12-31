@@ -152,7 +152,7 @@ The backend expects these settings:
 | Environment variable | Example / meaning | Secret? |
 |---|---|---|
 | `GEMINI_API_KEY` | Your own Google Gemini API key | **Yes** |
-| `GEMINI_API_URL` | `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent` | No |
+| `GEMINI_API_URL` | `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent` | No |
 | `APP_SECURITY_TOKEN` | A random secret of at least 32 characters | **Yes** |
 | `PORT` | `8080` locally; hosting platform can assign another port | No |
 
@@ -492,7 +492,7 @@ Backend में इन Variables की ज़रूरत है:
 | Variable | क्या भरना है? |
 |---|---|
 | `GEMINI_API_KEY` | अपनी Gemini API Key |
-| `GEMINI_API_URL` | `https://generativelanguage.googleapis.com` |
+| `GEMINI_API_URL` | `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent` |
 | `APP_SECURITY_TOKEN` | अपना Random Security Token (कम से कम 32 अक्षर) |
 | `PORT` | लोकल में `8080` (वैकल्पिक) |
 
